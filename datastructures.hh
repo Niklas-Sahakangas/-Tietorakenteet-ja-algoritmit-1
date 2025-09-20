@@ -8,6 +8,10 @@
 #include <utility>
 #include <limits>
 #include <source_location>
+#include <unordered_map>
+
+using namespace std;
+
 
 // Type for beacon IDs
 using BeaconID = std::string;
@@ -27,6 +31,13 @@ struct Coord
 {
     int x = NO_VALUE;
     int y = NO_VALUE;
+};
+
+struct Beacon
+{
+    Name name;
+    Coord coord;
+    Color color;
 };
 
 // Example: Defining == and hash function for Coord so that it can be used
@@ -239,6 +250,13 @@ private:
     // Explain below your rationale for choosing the data structures you use in this class.
 
     // Add stuff needed for your class implementation below
+    
+    // Beacon's basic information
+
+
+
+    unordered_map<BeaconID, Beacon> beacons_;
+    
 
 };
 

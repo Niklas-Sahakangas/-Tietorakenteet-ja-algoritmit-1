@@ -1,9 +1,11 @@
 // Datastructures.cc
-// TESTIPALAUTUS
 
 #include "datastructures.hh"
 
 #include <random>
+
+
+using namespace std;
 
 std::minstd_rand rand_engine; // Reasonably quick pseudo-random generator
 
@@ -35,22 +37,28 @@ Datastructures::~Datastructures()
 
 }
 
-bool Datastructures::add_beacon(BeaconID /*id*/, const Name& /*name*/, Coord /*xy*/, Color /*color*/)
+bool Datastructures::add_beacon(BeaconID id, const Name& name, Coord xy, Color color)
 {
-    // Replace the line below with your implementation
-    throw NotImplemented();
+    // Tarkastetaan duplikaatit
+    if (beacons_.find(id) != beacons_.end()){
+        return false;
+    }
+
+    beacons_[id] = Beacon{name, xy, color};
+
+    return true;
 }
 
 int Datastructures::beacon_count()
 {
-    // Replace the line below with your implementation
-    throw NotImplemented();
+    return beacons_.size();
 }
 
 void Datastructures::clear_beacons()
 {
-    // Replace the line below with your implementation
-    throw NotImplemented();
+    beacons_.erase();
+
+    return 0;
 }
 
 std::vector<BeaconID> Datastructures::all_beacons()
