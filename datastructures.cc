@@ -1,4 +1,5 @@
 // Datastructures.cc
+#include <iostream>
 
 #include "datastructures.hh"
 
@@ -44,8 +45,17 @@ bool Datastructures::add_beacon(BeaconID id, const Name& name, Coord xy, Color c
         return false;
     }
 
-    beacons_[id] = Beacon{name, xy, color};
+    int brightness = 3*color.r+6*color.g+color.b; // Lasketaan kirkkaus
 
+    Beacon beacon;
+
+    beacon.name_ = name;
+    beacon.coord_ = xy;
+    beacon.color_ = color;
+    beacon.brightness_ = brightness;
+    beacon.lightbeam_ = false;
+
+    beacons_.emplace(id, std::move(beacon));
     return true;
 }
 
@@ -56,87 +66,177 @@ int Datastructures::beacon_count()
 
 void Datastructures::clear_beacons()
 {
-    beacons_.erase();
-
-    return 0;
+    beacons_.clear();
 }
 
 std::vector<BeaconID> Datastructures::all_beacons()
 {
-    // Replace the line below with your implementation
-    throw NotImplemented();
+    vector<BeaconID> wanted_beacons;
+    wanted_beacons.reserve(beacons_.size());
+
+    for (const auto& [key_id,beacons_data] : beacons_) {
+        wanted_beacons.push_back(key_id);
+    }
+
+    return wanted_beacons;
 }
 
-Name Datastructures::get_name(BeaconID /*id*/)
+Name Datastructures::get_name(BeaconID id)
 {
-    // Replace the line below with your implementation
-    throw NotImplemented();
+    auto x = beacons_.find(id);
+    if (x == beacons_.end())
+        return NO_NAME;
+    return x->second.name_;
 }
 
-Coord Datastructures::get_coordinates(BeaconID /*id*/)
+Coord Datastructures::get_coordinates(BeaconID id)
 {
-    // Replace the line below with your implementation
-    throw NotImplemented();
+    auto x = beacons_.find(id);
+    if (x == beacons_.end())
+        return NO_COORD;
+    return beacons_.at(id).coord_;
 }
 
-Color Datastructures::get_color(BeaconID /*id*/)
+Color Datastructures::get_color(BeaconID id)
 {
-    // Replace the line below with your implementation
-    throw NotImplemented();
+    auto x = beacons_.find(id);
+    if (x == beacons_.end())
+        return NO_COLOR;
+    return beacons_.at(id).color_;
 }
 
 std::vector<BeaconID> Datastructures::beacons_alphabetically()
 {
-    // Replace the line below with your implementation
-    throw NotImplemented();
+    vector<std::pair<std::string, BeaconID>> beacons_names;
+    beacons_names.reserve(beacons_.size());
+
+    for (const auto& [id, data] : beacons_) {
+        beacons_names.emplace_back(data.name_, id);
+    }
+
+    sort(beacons_names.begin(), beacons_names.end(),
+              [](auto const& a, auto const& b) {
+                return a.first < b.first;
+                });
+
+    vector<BeaconID> out;
+    out.reserve(beacons_names.size());
+    for (auto const& p : beacons_names) out.push_back(p.second);
+    return out;
 }
 
 std::vector<BeaconID> Datastructures::beacons_brightness_increasing()
 {
-    // Replace the line below with your implementation
-    throw NotImplemented();
+    vector<BeaconID> sorted_beacons;
+    sorted_beacons.reserve(beacons_.size());
+
+    for (const auto& [id, beacon_data] : beacons_) {
+        sorted_beacons.push_back(id);
+    }
+
+    sort(sorted_beacons.begin(), sorted_beacons.end(),
+        [this](const BeaconID& a, const BeaconID& b) {
+            return beacons_.at(a).brightness_ < beacons_.at(b).brightness_;
+        });
+
+    return sorted_beacons;
 }
 
 BeaconID Datastructures::min_brightness()
 {
-    // Replace the line below with your implementation
-    throw NotImplemented();
+    auto v = beacons_brightness_increasing();
+    if (v.empty()) return NO_BEACON;
+    return v.front();
 }
 
 BeaconID Datastructures::max_brightness()
 {
-    // Replace the line below with your implementation
-    throw NotImplemented();
+    auto v = beacons_brightness_increasing();
+    if (v.empty()) return NO_BEACON;
+    return v.back();
 }
 
-std::vector<BeaconID> Datastructures::find_beacons(Name const& /*name*/)
+std::vector<BeaconID> Datastructures::find_beacons(Name const& name)
 {
-    // Replace the line below with your implementation
-    throw NotImplemented();
+    vector<BeaconID> names;
+
+    for (auto const& [id, b] : beacons_) {
+           if (b.name_ == name) names.push_back(id);
+       }
+       std::sort(names.begin(), names.end());
+       return names;
+
 }
 
-bool Datastructures::change_beacon_name(BeaconID /*id*/, const Name& /*newname*/)
+bool Datastructures::change_beacon_name(BeaconID id, const Name& newname)
 {
-    // Replace the line below with your implementation
-    throw NotImplemented();
+    auto it = beacons_.find(id);
+    if (it == beacons_.end()) {
+        return false;  // ei löytynyt
+    }
+
+    it->second.name_ = newname;
+    return true;
 }
 
-bool Datastructures::add_lightbeam(BeaconID /*sourceid*/, BeaconID /*targetid*/)
+bool Datastructures::add_lightbeam(BeaconID sourceid, BeaconID targetid)
 {
-    // Replace the line below with your implementation
-    throw NotImplemented();
+    auto it_source = beacons_.find(sourceid);
+    auto it_target = beacons_.find(targetid);
+
+    if (it_source == beacons_.end() or it_target == beacons_.end() or
+        sourceid == targetid or
+        it_source->second.lightbeam_ == true){
+        return false;
+    }
+
+    it_source->second.lightbeam_out_ = targetid;
+    it_source->second.lightbeam_ = true;
+    it_target->second.lightbeam_in_.push_back(sourceid);
+        return true;
 }
 
-std::vector<BeaconID> Datastructures::get_lightsources(BeaconID /*id*/)
+std::vector<BeaconID> Datastructures::get_lightsources(BeaconID id)
 {
-    // Replace the line below with your implementation
-    throw NotImplemented();
+    if (beacons_.find(id) == beacons_.end()) {
+        return vector<BeaconID>{ NO_BEACON };
+    }
+
+    vector<BeaconID> lightsources;
+    lightsources.reserve(beacons_.size()); // varataan muisti
+
+    for (auto [beacon_id,beacon_data] : beacons_){
+        if (beacon_data.lightbeam_out_ == id){
+            lightsources.push_back(beacon_id);
+        }
+    }
+
+    sort(lightsources.begin(), lightsources.end());
+    return lightsources;
 }
 
-std::vector<BeaconID> Datastructures::path_outbeam(BeaconID /*id*/)
+std::vector<BeaconID> Datastructures::path_outbeam(BeaconID id)
 {
-    // Replace the line below with your implementation
-    throw NotImplemented();
+    vector<BeaconID> Beacons_path;
+    Beacons_path.reserve(beacons_.size());
+
+    auto it = beacons_.find(id);
+
+    if (it == beacons_.end()){return {NO_BEACON};}
+
+
+    while (it != beacons_.end()) {
+        Beacons_path.push_back(it->first);
+
+        if (!it->second.lightbeam_) {
+            break;
+        }
+
+        BeaconID next_id = it->second.lightbeam_out_;
+        it = beacons_.find(next_id);
+    }
+
+    return Beacons_path;
 }
 
 std::vector<BeaconID> Datastructures::path_inbeam_longest(BeaconID /*id*/)

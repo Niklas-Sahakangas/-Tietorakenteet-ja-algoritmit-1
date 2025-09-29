@@ -9,6 +9,7 @@
 #include <limits>
 #include <source_location>
 #include <unordered_map>
+#include <algorithm>
 
 using namespace std;
 
@@ -31,13 +32,6 @@ struct Coord
 {
     int x = NO_VALUE;
     int y = NO_VALUE;
-};
-
-struct Beacon
-{
-    Name name;
-    Coord coord;
-    Color color;
 };
 
 // Example: Defining == and hash function for Coord so that it can be used
@@ -246,17 +240,25 @@ public:
     // Short rationale for estimate:
     std::vector<Coord> route_fibre_cycle(Coord startxpoint);
 
+    struct Beacon
+    {
+        Name name_;
+        Coord coord_;
+        Color color_;
+        int brightness_;
+        bool lightbeam_;
+        BeaconID lightbeam_out_; // Mihin majakka näyttää valoa
+        vector<BeaconID> lightbeam_in_;  // Mitkä majakat näyttävät valoa ko. majakalle
+    };
+    
 private:
     // Explain below your rationale for choosing the data structures you use in this class.
 
     // Add stuff needed for your class implementation below
     
     // Beacon's basic information
-
-
-
-    unordered_map<BeaconID, Beacon> beacons_;
     
+    unordered_map<BeaconID, Beacon> beacons_;
 
 };
 
