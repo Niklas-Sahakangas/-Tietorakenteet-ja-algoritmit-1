@@ -239,19 +239,55 @@ std::vector<BeaconID> Datastructures::path_outbeam(BeaconID id)
     return Beacons_path;
 }
 
-std::vector<BeaconID> Datastructures::path_inbeam_longest(BeaconID /*id*/)
+std::vector<BeaconID> Datastructures::path_inbeam_longest(BeaconID id)
 {
-    // Replace the line below with your implementation
-    throw NotImplemented();
+
+    vector<BeaconID> longest_path = {id};
+    auto it = beacons_.find(id);
+
+    if (it == beacons_.end()){return {NO_BEACON};}
+
+    const auto& current_beacon = it->second;
+
+    for (BeaconID previous_id : current_beacon.lightbeam_in_) {
+
+        vector<BeaconID> inbeam_way = path_inbeam_longest(previous_id);
+
+        if (inbeam_way.size() + 1 > longest_path.size()) {
+
+            longest_path = inbeam_way;
+            longest_path.push_back(id);
+        }    }
+
+    return longest_path;
 }
 
-Color Datastructures::total_color(BeaconID /*id*/)
+Color Datastructures::total_color(BeaconID id)
 {
-    // Replace the line below with your implementation
-    throw NotImplemented();
+    Color color;
+    auto it = beacons_.find(id);
+
+    int sum_r = it->second.color_.r;
+    int sum_g = it->second.color_.g;
+    int sum_b = it->second.color_.b;
+
+    int divider = 1;
+
+        for (BeaconID incoming_id : it->second.lightbeam_in_) {
+
+            Color c = total_color(incoming_id);
+            sum_r += c.r;
+            sum_g += c.g;
+            sum_b += c.b;
+            ++divider;
+        }
+
+    color = {sum_r / divider, sum_g / divider, sum_b / divider};
+
+    return color;
 }
 
-bool Datastructures::add_fibre(Coord /*xpoint1*/, Coord /*xpoint2*/, Cost /*cost*/)
+bool Datastructures::add_fibre(Coord xpoint1, Coord xpoint2, Cost cost)
 {
     // Replace the line below with your implementation
     throw NotImplemented();
