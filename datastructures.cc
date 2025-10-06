@@ -289,44 +289,177 @@ Color Datastructures::total_color(BeaconID id)
 
 bool Datastructures::add_fibre(Coord xpoint1, Coord xpoint2, Cost cost)
 {
-    // Replace the line below with your implementation
-    throw NotImplemented();
+    if(xpoint1 == xpoint2){return false;}
+    auto it = fibers_.find(xpoint1);
+
+
+    if (it != fibers_.end()) {
+        for (const auto& p : it->second) {
+            if (p.first == xpoint2) return false;
+        }
+    }
+
+    // Lisätään molemmat suunnat xpoint1 -> xpoint2 ja xpoint2 -> xpoint1
+    fibers_[xpoint1].push_back({xpoint2, cost});
+    fibers_[xpoint2].push_back({xpoint1, cost});
+
+    return true;
 }
 
 std::vector<Coord> Datastructures::all_xpoints()
 {
-    // Replace the line below with your implementation
-    throw NotImplemented();
+    vector<Coord> end_of_fibers;
+
+    for (auto [point_from, data] : fibers_){
+        end_of_fibers.push_back(point_from);
+    }
+
+    return end_of_fibers;
 }
 
-std::vector<std::pair<Coord, Cost> > Datastructures::get_fibres_from(Coord /*xpoint*/)
+std::vector<std::pair<Coord, Cost> > Datastructures::get_fibres_from(Coord xpoint)
 {
-    // Replace the line below with your implementation
-    throw NotImplemented();
+    auto it = fibers_.find(xpoint);
+    if (it == fibers_.end()) {
+        return {};
+    }
+
+    auto out = it->second;
+
+    std::sort(out.begin(), out.end(),
+              [](const auto& a, const auto& b) {
+                  return a.first < b.first;
+              });
+
+    return out;
 }
 
 std::vector<std::pair<Coord, Coord> > Datastructures::all_fibres()
 {
-    // Replace the line below with your implementation
-    throw NotImplemented();
+
+    vector<pair<Coord,Coord>> fibers_in_order;
+
+    for (const auto& [point_from, data] : fibers_) {
+            for (const auto& edge : data){
+                Coord point_to = edge.first;
+
+                if (point_from < point_to) {
+                    fibers_in_order.emplace_back(point_from, point_to);
+                } else {
+                    fibers_in_order.emplace_back(point_to, point_from);
+                }
+            }
+        }
+
+    sort(fibers_in_order.begin(), fibers_in_order.end());
+
+    auto duplicates = unique(fibers_in_order.begin(), fibers_in_order.end());
+
+    fibers_in_order.erase(duplicates, fibers_in_order.end());
+
+    return fibers_in_order;
 }
 
-bool Datastructures::remove_fibre(Coord /*xpoint1*/, Coord /*xpoint2*/)
+bool Datastructures::remove_fibre(Coord xpoint1, Coord xpoint2)
 {
-    // Replace the line below with your implementation
-    throw NotImplemented();
+    auto it1 = fibers_.find(xpoint1);
+    auto it2 = fibers_.find(xpoint2);
+
+    if (it1 == fibers_.end()) return false;
+
+    if (it2 == fibers_.end()) return false;
+
+    auto& fibres_vec1 = it1->second;
+    auto& fibres_vec2 = it2->second;
+
+    auto vec_it1 = fibres_vec1.begin();
+    bool found1 = false;
+
+    while (vec_it1 != fibres_vec1.end()) {
+        if (vec_it1->first == xpoint2) {
+            vec_it1 = fibres_vec1.erase(vec_it1);
+            found1 = true;
+            break;
+        }
+        ++vec_it1;
+    }
+
+    if (!found1) {
+        return false;
+    }
+
+    auto vec_it2 = fibres_vec2.begin();
+
+    while (vec_it2 != fibres_vec2.end()) {
+        if (vec_it2->first == xpoint1) {
+            vec_it2 = fibres_vec2.erase(vec_it2);
+            break;
+        }
+        ++vec_it2;
+    }
+
+    if (fibres_vec1.empty()) {
+        fibers_.erase(it1);
+    }
+
+    if (fibres_vec2.empty()) {
+        fibers_.erase(it2);
+    }
+
+    return true;
 }
 
 void Datastructures::clear_fibres()
 {
-    // Replace the line below with your implementation
-    throw NotImplemented();
+    fibers_.clear();
 }
 
-std::vector<std::pair<Coord, Cost> > Datastructures::route_any(Coord /*fromxpoint*/, Coord /*toxpoint*/)
+std::vector<std::pair<Coord, Cost> > Datastructures::route_any(Coord fromxpoint, Coord toxpoint)
 {
-    // Replace the line below with your implementation
-    throw NotImplemented();
+    static unordered_set<Coord, CoordHash> visited;
+    static vector<pair<Coord, Cost>> current_path;
+
+    // Alustetaan uutta hakua varten
+    if (current_path.empty()) {
+        current_path.push_back({fromxpoint, 0});
+        visited.insert(fromxpoint);
+    }
+
+    Coord current = current_path.back().first;
+
+    if (current == toxpoint) {
+        // Reitti löytyi, palautetaan ja resetoidaan
+        vector<pair<Coord, Cost>> result = current_path;
+        visited.clear();
+        current_path.clear();
+        return result;
+    }
+
+    auto it = fibers_.find(current);
+    if (it != fibers_.end()) {
+        for (const auto& route : it->second) {
+            Coord next = route.first;
+            Cost cost = route.second;
+
+            if (visited.count(next)) continue;
+
+            // Lisätään uusi piste reittiin
+            Cost cumulative_cost = current_path.back().second + cost;
+            current_path.push_back({next, cumulative_cost});
+            visited.insert(next);
+
+            // Etsitään rekursiivisesti
+            vector<pair<Coord, Cost>> result = route_any(fromxpoint, toxpoint);
+            if (!result.empty()) {
+                return result;
+            }
+
+            current_path.pop_back();
+            visited.erase(next);
+        }
+    }
+
+    return {};
 }
 
 std::vector<std::pair<Coord, Cost>> Datastructures::route_least_xpoints(Coord /*fromxpoint*/, Coord /*toxpoint*/)

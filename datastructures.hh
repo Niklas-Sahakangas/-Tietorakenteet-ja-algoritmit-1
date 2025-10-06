@@ -10,6 +10,9 @@
 #include <source_location>
 #include <unordered_map>
 #include <algorithm>
+#include <unordered_set>
+#include <queue>
+#include <stack>
 
 using namespace std;
 
@@ -250,6 +253,7 @@ public:
         BeaconID lightbeam_out_; // Mihin majakka näyttää valoa
         vector<BeaconID> lightbeam_in_;  // Mitkä majakat näyttävät valoa ko. majakalle
     };
+
     
 private:
     // Explain below your rationale for choosing the data structures you use in this class.
@@ -259,6 +263,8 @@ private:
     // Beacon's basic information
     
     unordered_map<BeaconID, Beacon> beacons_;
+
+    unordered_map<Coord, vector<pair<Coord, Cost>>, CoordHash> fibers_;
 
 };
 
