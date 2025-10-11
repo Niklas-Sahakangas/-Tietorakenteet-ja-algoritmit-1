@@ -55,7 +55,7 @@ bool Datastructures::add_beacon(BeaconID id, const Name& name, Coord xy, Color c
     beacon.brightness_ = brightness;
     beacon.lightbeam_ = false;
 
-    beacons_.emplace(id, std::move(beacon));
+    beacons_.emplace(id, move(beacon));
     return true;
 }
 
@@ -94,7 +94,7 @@ Coord Datastructures::get_coordinates(BeaconID id)
     auto x = beacons_.find(id);
     if (x == beacons_.end())
         return NO_COORD;
-    return beacons_.at(id).coord_;
+    return x->second.coord_;
 }
 
 Color Datastructures::get_color(BeaconID id)
@@ -102,7 +102,7 @@ Color Datastructures::get_color(BeaconID id)
     auto x = beacons_.find(id);
     if (x == beacons_.end())
         return NO_COLOR;
-    return beacons_.at(id).color_;
+    return x->second.color_;
 }
 
 std::vector<BeaconID> Datastructures::beacons_alphabetically()
@@ -127,19 +127,15 @@ std::vector<BeaconID> Datastructures::beacons_alphabetically()
 
 std::vector<BeaconID> Datastructures::beacons_brightness_increasing()
 {
-    vector<BeaconID> sorted_beacons;
-    sorted_beacons.reserve(beacons_.size());
+    vector<pair<int, BeaconID>> brightness_vector;
+    brightness_vector.reserve(beacons_.size());
+    for (auto [id, data] : beacons_) brightness_vector.emplace_back(data.brightness_, id);
 
-    for (const auto& [id, beacon_data] : beacons_) {
-        sorted_beacons.push_back(id);
-    }
-
-    sort(sorted_beacons.begin(), sorted_beacons.end(),
-        [this](const BeaconID& a, const BeaconID& b) {
-            return beacons_.at(a).brightness_ < beacons_.at(b).brightness_;
-        });
-
-    return sorted_beacons;
+    sort(brightness_vector.begin(), brightness_vector.end());
+    vector<BeaconID> out;
+    out.reserve(brightness_vector.size());
+    for (auto [brightness, id] : brightness_vector) out.push_back(id);
+    return out;
 }
 
 BeaconID Datastructures::min_brightness()
@@ -163,7 +159,7 @@ std::vector<BeaconID> Datastructures::find_beacons(Name const& name)
     for (auto const& [id, b] : beacons_) {
            if (b.name_ == name) names.push_back(id);
        }
-       std::sort(names.begin(), names.end());
+       sort(names.begin(), names.end());
        return names;
 
 }
@@ -203,7 +199,7 @@ std::vector<BeaconID> Datastructures::get_lightsources(BeaconID id)
     }
 
     vector<BeaconID> lightsources;
-    lightsources.reserve(beacons_.size()); // varataan muisti
+    lightsources.reserve(beacons_.size());
 
     for (auto [beacon_id,beacon_data] : beacons_){
         if (beacon_data.lightbeam_out_ == id){
@@ -241,24 +237,35 @@ std::vector<BeaconID> Datastructures::path_outbeam(BeaconID id)
 
 std::vector<BeaconID> Datastructures::path_inbeam_longest(BeaconID id)
 {
+    static unordered_map<BeaconID, vector<BeaconID>> memory;
+
+    auto memory_it = memory.find(id);
+    if(memory_it != memory.end()){return memory_it->second;}
+
+    auto it = beacons_.find(id);
+    if (it == beacons_.end()) {
+        return {NO_BEACON};
+    }
 
     vector<BeaconID> longest_path = {id};
-    auto it = beacons_.find(id);
 
     if (it == beacons_.end()){return {NO_BEACON};}
 
     const auto& current_beacon = it->second;
 
     for (BeaconID previous_id : current_beacon.lightbeam_in_) {
+        vector<BeaconID> way = path_inbeam_longest(previous_id);
 
-        vector<BeaconID> inbeam_way = path_inbeam_longest(previous_id);
 
-        if (inbeam_way.size() + 1 > longest_path.size()) {
+        if (!way.empty() and way[0] != NO_BEACON and
+            way.size() + 1 > longest_path.size()) {
 
-            longest_path = inbeam_way;
+            longest_path = way;
             longest_path.push_back(id);
-        }    }
+        }
 
+    }
+    memory[id] = longest_path;
     return longest_path;
 }
 
@@ -326,7 +333,7 @@ std::vector<std::pair<Coord, Cost> > Datastructures::get_fibres_from(Coord xpoin
 
     auto out = it->second;
 
-    std::sort(out.begin(), out.end(),
+    sort(out.begin(), out.end(),
               [](const auto& a, const auto& b) {
                   return a.first < b.first;
               });
@@ -418,8 +425,8 @@ std::vector<std::pair<Coord, Cost> > Datastructures::route_any(Coord fromxpoint,
 {
     static unordered_set<Coord, CoordHash> visited;
     static vector<pair<Coord, Cost>> current_path;
+    vector<pair<Coord, Cost>> result;
 
-    // Alustetaan uutta hakua varten
     if (current_path.empty()) {
         current_path.push_back({fromxpoint, 0});
         visited.insert(fromxpoint);
@@ -427,9 +434,9 @@ std::vector<std::pair<Coord, Cost> > Datastructures::route_any(Coord fromxpoint,
 
     Coord current = current_path.back().first;
 
+    // Mikäli saavutetaan haluttu tavoite palautetaan reitti
     if (current == toxpoint) {
-        // Reitti löytyi, palautetaan ja resetoidaan
-        vector<pair<Coord, Cost>> result = current_path;
+        result = current_path;
         visited.clear();
         current_path.clear();
         return result;
@@ -444,12 +451,12 @@ std::vector<std::pair<Coord, Cost> > Datastructures::route_any(Coord fromxpoint,
             if (visited.count(next)) continue;
 
             // Lisätään uusi piste reittiin
-            Cost cumulative_cost = current_path.back().second + cost;
-            current_path.push_back({next, cumulative_cost});
+            Cost new_cost = current_path.back().second + cost;
+            current_path.push_back({next, new_cost});
             visited.insert(next);
 
             // Etsitään rekursiivisesti
-            vector<pair<Coord, Cost>> result = route_any(fromxpoint, toxpoint);
+            result = route_any(fromxpoint, toxpoint);
             if (!result.empty()) {
                 return result;
             }
@@ -462,16 +469,163 @@ std::vector<std::pair<Coord, Cost> > Datastructures::route_any(Coord fromxpoint,
     return {};
 }
 
-std::vector<std::pair<Coord, Cost>> Datastructures::route_least_xpoints(Coord /*fromxpoint*/, Coord /*toxpoint*/)
+std::vector<std::pair<Coord, Cost>> Datastructures::route_least_xpoints(Coord fromxpoint, Coord toxpoint)
 {
-    // Replace the line below with your implementation
-    throw NotImplemented();
-}
+    if (fromxpoint == toxpoint)                   return{{fromxpoint,0}};
+    if (fibers_.find(fromxpoint)==fibers_.end())  return{};
+    if (fibers_.find(toxpoint)==fibers_.end())    return{};
 
-std::vector<std::pair<Coord, Cost>> Datastructures::route_fastest(Coord /*fromxpoint*/, Coord /*toxpoint*/)
+    unordered_map<Coord, pair<Coord, Cost>, CoordHash> parent;
+    unordered_set<Coord,CoordHash> visited;
+    queue<Coord> q;
+
+    bool found = false;
+    parent[fromxpoint] = {fromxpoint, 0};
+    q.push(fromxpoint);
+
+    while(!q.empty()){
+        Coord u = q.front();
+        q.pop();
+
+        if (u == toxpoint){
+            found = true;
+            break;
+        }
+
+        auto it = fibers_.find(u);
+        if (it == fibers_.end()) continue;
+
+        for(const auto& data : it->second){
+
+            Coord coord1 = data.first;
+            Cost  cost1  = data.second;
+
+            if(visited.find(coord1) == visited.end()){
+                visited.insert(coord1);
+                parent[coord1] = {u,cost1};
+
+                if (coord1 == toxpoint){
+                    found = true;
+                }
+
+                q.push(coord1);
+            }
+        }
+    }
+
+    if (!found) return {};
+
+    vector<pair<Coord, Cost>> shortest_route;
+    Coord current = toxpoint;
+
+    Cost total_cost = 0;
+
+    while (current != fromxpoint){
+
+        auto& [previous, cost] = parent[current];
+
+        shortest_route.push_back({current,total_cost});
+
+        total_cost = cost;
+
+        current = previous;
+    }
+    shortest_route.push_back({fromxpoint,0});
+    reverse(shortest_route.begin(), shortest_route.end());
+
+    return shortest_route;
+ }
+
+std::vector<std::pair<Coord, Cost>> Datastructures::route_fastest(Coord fromxpoint, Coord toxpoint)
 {
-    // Replace the line below with your implementation
-    throw NotImplemented();
+    if (fromxpoint == toxpoint) return {{fromxpoint, 0}};
+
+    if (fibers_.find(fromxpoint) == fibers_.end() and fibers_.empty()) {
+        return {};
+    }
+
+    struct PQueueEntry {
+        Cost cost;
+        Coord coord;
+        bool operator>(const PQueueEntry& other) const {
+            return cost > other.cost;
+        }
+    };
+
+    unordered_map<Coord, Coord, CoordHash> parent;
+    unordered_map<Coord, Cost, CoordHash> distance;
+    priority_queue<PQueueEntry, vector<PQueueEntry>, greater<PQueueEntry>> Q;
+
+    // Asetetaan alkuetäisyys
+    distance[fromxpoint] = 0;
+    Q.push({0, fromxpoint});
+
+    bool found = false;
+
+    while (!Q.empty()) {
+
+        PQueueEntry current = Q.top();
+        Q.pop();
+
+        Cost current_distance = current.cost;
+        Coord u = current.coord;
+
+        if (distance.find(u) != distance.end() && current_distance > distance[u]) {
+             continue;
+        }
+
+        if (u == toxpoint) {
+            found = true;
+            break;
+        }
+
+        auto it = fibers_.find(u);
+        if (it != fibers_.end()) {
+            for (const auto& edge : it->second) {
+                Coord v = edge.first;
+                Cost cost = edge.second;
+
+                Cost new_distance = current_distance + cost;
+
+                Cost old_distance;
+                if (distance.find(v) == distance.end()) {
+                    // Jos ei löydy kartasta, oletetaan ääretön arvo.
+                    old_distance = numeric_limits<Cost>::max();
+                } else {
+                    old_distance = distance[v];
+                }
+
+                if (new_distance < old_distance) {
+                    distance[v] = new_distance;
+                    parent[v] = u;
+                    Q.push({new_distance, v});
+                }
+            }
+        }
+    }
+
+    if (!found) {
+        return {};
+    }
+
+    std::vector<std::pair<Coord, Cost>> fastest_route;
+
+    Coord current_coord = toxpoint;
+
+    while(current_coord != fromxpoint){
+        if (parent.find(current_coord) == parent.end()) {
+            return {};
+        }
+
+        fastest_route.push_back({current_coord, distance[current_coord]});
+        current_coord = parent[current_coord];
+    }
+
+    fastest_route.push_back({fromxpoint, 0});
+
+    reverse(fastest_route.begin(), fastest_route.end());
+
+    return fastest_route;
 }
 
 std::vector<Coord> Datastructures::route_fibre_cycle(Coord /*startxpoint*/)

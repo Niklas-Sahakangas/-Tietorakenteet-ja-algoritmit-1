@@ -12,7 +12,6 @@
 #include <algorithm>
 #include <unordered_set>
 #include <queue>
-#include <stack>
 
 using namespace std;
 
@@ -121,122 +120,186 @@ public:
 
     // A operations
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(1)
+    // Short rationale for estimate: Funktion asymptoottinen tehokkuus
+    // on O(1), koska STL-metodin emplace tehokkuus on 1.
     bool add_beacon(BeaconID id, Name const& name, Coord xy, Color color);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance:O(1)
+    // Short rationale for estimate: Metodin size tehokkuus O(1).
     int beacon_count();
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(N)
+    // Short rationale for estimate: Funktion tehokkuus on O(N), koska
+    // metodi clear käy järjestyksessä tietorakenteen kaikki alkiot läpi ja
+    // poistaa ne.
     void clear_beacons();
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(N)
+    // Short rationale for estimate: Funktion tehokkuus on O(N), koska For-silmukka
+    // käy läpi tietorakenteen kaikki alkiot. Triviaalitapaus, jossa tietorakenteen
+    // koko on 1, tehokkuus olisi O(1).
     std::vector<BeaconID> all_beacons();
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(1)
+    // Short rationale for estimate: Funktion tehokkuus on O(1), koska MAP-tietorakenteesta
+    // haku on vakioaikainen.
     Name get_name(BeaconID id);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(1)
+    // Short rationale for estimate: Funktion tehokkuus on O(1), koska MAP-tietorakenteesta
+    // haku on vakioaikainen.
     Coord get_coordinates(BeaconID id);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(1)
+    // Short rationale for estimate: Funktion tehokkuus on O(1), koska MAP-tietorakenteesta
+    // haku on vakioaikainen.
     Color get_color(BeaconID id);
 
     // We recommend you implement the operations below only after implementing the ones above
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(N*Log(N))
+    // Short rationale for estimate: For-silmukan tehokkuus on O(N) ja Sort metodin
+    // tehokkuus O(N*Log(N)).
     std::vector<BeaconID> beacons_alphabetically();
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(N*Log(N))
+    // Short rationale for estimate: For-silmukan tehokkuus on O(N) ja Sort metodin
+    // tehokkuus O(N*Log(N)).
     std::vector<BeaconID> beacons_brightness_increasing();
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(N*Log(N))
+    // Short rationale for estimate: Funktio kutsuu toista funktiota, jonka
+    // tehokkuus on O(N*Log(N). Parhaassa tapauksessa vektori on tyhjä tai vektorissa on
+    // yksi alkio, jolloin tehokkuus on O(1).
     BeaconID min_brightness();
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(N*Log(N))
+    // Short rationale for estimate: Funktio kutsuu toista funktiota, jonka
+    // tehokkuus on O(N*Log(N). Parhaassa tapauksessa vektori on tyhjä tai vektorissa on
+    // yksi alkio, jolloin tehokkuus on O(1).
     BeaconID max_brightness();
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(N*Log(N))
+    // Short rationale for estimate: For-silmukan tehokkuus on O(N) ja Sort metodin
+    // tehokkuus O(N*Log(N)).
     std::vector<BeaconID> find_beacons(Name const& name);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(1)
+    // Short rationale for estimate: Funktion find metodin käyttö, sekä uudelleennimeäminen
+    // on vakioaikaista.
     bool change_beacon_name(BeaconID id, Name const& newname);
 
     // We recommend you implement the operations below only after implementing the ones above
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(1)
+    // Short rationale for estimate: Funktiossa lisätään vakioajassa map tietorakenteeseen
+    // dataa. Find metodin käyttö myös vakioaikaista.
     bool add_lightbeam(BeaconID sourceid, BeaconID targetid);
 
     // Estimate of performance:
-    // Short rationale for estimate:
+    //   Ω:  Ω(n)
+    //   O:  O(n log n))
+    // Short rationale:
+    //   Käydään koko unordered_map läpi (O(n)),
+    //   ja lajitellaan löytyneet ID:t (O(k log k)).
     std::vector<BeaconID> get_lightsources(BeaconID id);
 
     // Estimate of performance:
+    //   Ω(1)
+    //   O(N)
     // Short rationale for estimate:
+    //  Funktiossa etsitään vakioajassa alkiota tietorakenteessa. While-silmukka
+    //  käy lineaarisesti läpi kaikki funktion alkiot joten tehokkuus O(N).
     std::vector<BeaconID> path_outbeam(BeaconID id);
 
     // B operations
 
     // Estimate of performance:
+    //   O:  (V + E)
     // Short rationale for estimate:
+    //  Funktio käyttää syvyys ensin hakualgoritmia. Funktio etsii pisimmän mahdollisen
+    //  reitin rekursiivisesti ennen kuin siirtyy seuraavaan.
     std::vector<BeaconID> path_inbeam_longest(BeaconID id);
 
     // Estimate of performance:
+    //   Ω:  Ω(1)
+    //   O:  O(2 ^ n)
     // Short rationale for estimate:
+    //  Funktiossa käytetään rekursiivista kutsua, joten tehokkuus on neliöllinen.
+    //  Mikäli ei ole parent-child suhdetta funktion tehokkuus on vakio.
     Color total_color(BeaconID id);
 
     // Estimate of performance:
+    //   Ω:  Ω(1)
+    //   O:  O(n)
     // Short rationale for estimate:
+    //  Funktion tehokkuus parhaimmassa tapauksessa on vakioaikainen. Duplikaattien
+    //  tarkastuksessa kuitenkin huonoimmassa tapauksessa käydään tietorakenteen kaikki alkiot
+    //  läpi jolloin tehokkuus on lineaarinen O(n).
     bool add_fibre(Coord xpoint1, Coord xpoint2, Cost cost);
 
     // Estimate of performance:
+    //   Ω:  Ω(1)
+    //   O:  O(n)
     // Short rationale for estimate:
+    //  Parhaassa tapauksessa, jossa tietorakenteen suuruus on yksi on funktion tehokkuus vakio.
+    //  Muuten funktio käy kaikki alkiot läpi ja siten tehokkuus on lineaarinen.
     std::vector<Coord> all_xpoints();
 
     // Estimate of performance:
+    //   Ω:  Ω(1)
+    //   O:  O(n log(n))
     // Short rationale for estimate:
+    //  Parhaassa tapauksessa, jossa tietorakenteen suuruus on yksi on funktion tehokkuus vakio.
+    //  Sort metodin tehokkuus on n log(n).
     std::vector<std::pair<Coord, Cost>> get_fibres_from(Coord xpoint);
 
     // Estimate of performance:
+    //   Ω:  n log n
+    //   O:  n log n
     // Short rationale for estimate:
+    //  For-silmukka käy kaikki tietorakenteen alkiot läpi, joten tehokkuus on lineaarinen.
+    //  sort metodin tehokkuus on n log(n) ja erase metodin käyttö on lineaarista.
     std::vector<std::pair<Coord, Coord>> all_fibres();
 
     // Estimate of performance:
+    //   Ω:  1 + 1
+    //   O:  n + n
     // Short rationale for estimate:
+    //  Funktio käy läpi kaksi kertaa koko tietorakenteen ja etsii halutun alkion. Jos tietorakenteen
+    // koko on yksi tai haluttu alkio on ensimmäinen. Tehokkuus on vakio, mutta muuten tehokkuus on
+    // lineaarinen.
     bool remove_fibre(Coord xpoint1, Coord xpoint2);
 
     // Estimate of performance:
+    //   Ω:  1
+    //   O:  n
     // Short rationale for estimate:
+    //  Clear metodin tehokkuus on n. Parhaassa tapauksessa tietorakenteen koko on 1.
     void clear_fibres();
 
     // We recommend you implement the operations below only after implementing the ones above
 
     // Estimate of performance:
+    //   O:  V+E
     // Short rationale for estimate:
+    //  Funktio noudattaa DFS-algoritmia, jonka tehokkuus on O(V+E).
     std::vector<std::pair<Coord, Cost>> route_any(Coord fromxpoint, Coord toxpoint);
 
     // C operations
 
     // Estimate of performance:
+    //   Ω:  1
+    //   O:  V+E
     // Short rationale for estimate:
+    //  Funktio noudattaa BFS algoritmia, jonka tehokkuus on O(V+E).
     std::vector<std::pair<Coord, Cost>> route_least_xpoints(Coord fromxpoint, Coord toxpoint);
 
     // Estimate of performance:
+    //  O: V ^ 2
     // Short rationale for estimate:
+    // Funktio noudattaa Dijkstra algoritmia, jonka tehokkuus on O(V²)
     std::vector<std::pair<Coord, Cost>> route_fastest(Coord fromxpoint, Coord toxpoint);
 
     // Estimate of performance:
